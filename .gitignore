@@ -1,0 +1,30 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs / runtime
+*.log
+nohup.out
+/tmp/
+
+# Backups
+*.bak
+*.bak_*
+*_backup/
+*.tar.gz
+
+# Secrets / local config (NUNCA subir)
+.env
+.google_oauth.json
+google_oauth.json
+*.pem
+*.key
+
+# Datos y media (se guardan fuera del repo)
+media/
+uploads/
+*.sqlite
+*.db

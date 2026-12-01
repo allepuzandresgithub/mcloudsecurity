@@ -1,36 +1,132 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MusicCloud - Iniciar sesión</title>
-    <link rel="stylesheet" href="/static/css/auth.css">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>MusicCloud — Tu música en streaming privado</title>
+<meta name="description" content="MusicCloud: escucha tu colección de música en streaming privado desde cualquier dispositivo. Inicia sesión con tu cuenta o con Google.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://mcloudsecurity.com/login">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MusicCloud">
+<meta property="og:title" content="MusicCloud — Tu música en streaming privado">
+<meta property="og:description" content="Escucha tu colección de música en streaming privado desde cualquier dispositivo.">
+<meta property="og:url" content="https://mcloudsecurity.com/">
+<meta property="og:image" content="https://mcloudsecurity.com/static/favicon.ico">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MusicCloud — Tu música en streaming privado">
+<meta name="twitter:description" content="Escucha tu colección de música en streaming privado.">
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico?v=2">
+<style>
+  :root{ --accent:#38bdf8; --accent2:#22d3ee; --accent3:#7dd3fc; --txt:#eaf3fb; --muted:#9fb3c8; --border:rgba(255,255,255,.1); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);min-height:100vh;
+    display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:#060b14}
+  .scene{position:fixed;inset:0;z-index:0;overflow:hidden}
+  .spin{position:absolute;top:50%;left:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;opacity:.22;
+    background:conic-gradient(from 0deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+    filter:blur(60px);animation:spin 40s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .orb{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;opacity:.6;animation:drift 20s ease-in-out infinite}
+  .o1{width:40vmax;height:40vmax;background:var(--accent);top:-10vmax;left:-8vmax}
+  .o2{width:36vmax;height:36vmax;background:var(--accent2);bottom:-12vmax;right:-8vmax;animation-delay:-7s}
+  .o3{width:26vmax;height:26vmax;background:var(--accent3);top:45%;left:60%;animation-delay:-13s;opacity:.4}
+  @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(6vmax,-5vmax) scale(1.12)}66%{transform:translate(-5vmax,4vmax) scale(.92)}}
+  .grain{position:absolute;inset:-200%;opacity:.05;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 8s steps(10) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-5%)}30%{transform:translate(3%,-8%)}50%{transform:translate(-4%,6%)}70%{transform:translate(6%,3%)}90%{transform:translate(-3%,-4%)}100%{transform:translate(0,0)}}
+  .particles{position:absolute;inset:0;overflow:hidden}
+  .pt{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.7);
+    box-shadow:0 0 6px rgba(56,189,248,.85);animation:rise linear infinite}
+  @keyframes rise{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translateY(-105vh);opacity:0}}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(3,8,16,.65) 100%)}
+  .card{position:relative;z-index:2;width:100%;max-width:400px;background:rgba(14,22,36,.62);backdrop-filter:blur(24px);
+    -webkit-backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:24px;padding:38px 34px 30px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+  .brand{text-align:center;margin-bottom:26px}
+  .logo{width:66px;height:66px;margin:0 auto 14px;border-radius:19px;display:flex;align-items:center;justify-content:center;font-size:32px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px rgba(56,189,248,.5)}
+  .brand h1{font-size:25px;font-weight:800;letter-spacing:-.4px}
+  .brand h1 span{background:linear-gradient(135deg,var(--accent2),var(--accent3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .tag{color:var(--muted);font-size:13.5px;margin-top:5px}
+  .field{position:relative;margin-bottom:14px}
+  .field .ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+  .field input{width:100%;height:50px;padding:0 44px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;
+    color:var(--txt);font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+  .field input::placeholder{color:#6f8299}
+  .field input:focus{border-color:var(--accent);background:rgba(56,189,248,.1);box-shadow:0 0 0 3px rgba(56,189,248,.22)}
+  .eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:15px}
+  .eye:hover{color:var(--txt)}
+  .btn{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin-top:6px;border:0;border-radius:12px;
+    cursor:pointer;color:#042a3a;font-size:15.5px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 10px 26px rgba(56,189,248,.45);transition:transform .1s,filter .2s,opacity .2s}
+  .btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.6;cursor:not-allowed}
+  .btn.loading span{visibility:hidden}
+  .btn.loading::after{content:"";position:absolute;width:18px;height:18px;border:2.5px solid rgba(4,42,58,.35);border-top-color:#042a3a;border-radius:50%;animation:spin2 .7s linear infinite}
+  @keyframes spin2{to{transform:rotate(360deg)}}
+  .msg{display:none;margin-top:14px;padding:11px 14px;border-radius:11px;font-size:13.5px;text-align:center;background:rgba(255,92,114,.12);border:1px solid rgba(255,92,114,.35);color:#ff8a98}
+  .sep{display:flex;align-items:center;gap:12px;margin:20px 0 16px;color:var(--muted);font-size:12.5px}
+  .sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--border)}
+  .google{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;height:50px;border-radius:12px;text-decoration:none;background:#fff;color:#3c4043;font-weight:600;font-size:14.5px;border:1px solid #dadce0;transition:box-shadow .2s,transform .1s}
+  .google:hover{box-shadow:0 3px 12px rgba(0,0,0,.35)}.google:active{transform:translateY(1px)}
+  .foot{text-align:center;margin-top:22px;color:var(--muted);font-size:13.5px}
+  .foot a{color:var(--accent);text-decoration:none;font-weight:600}.foot a:hover{text-decoration:underline}
+  @media(prefers-reduced-motion:reduce){.spin,.orb,.grain,.pt{animation:none}}
+</style>
 </head>
 <body>
-    <div class="auth-container">
-        <div class="auth-card">
-            <div class="auth-logo">
-                <i class="fas fa-music"></i>
-                <h1>Music<span>Cloud</span></h1>
-            </div>
-            <h2>Iniciar sesión</h2>
-            <form id="login-form">
-                <div class="input-group">
-                    <i class="fas fa-user"></i>
-                    <input type="text" id="username" placeholder="Usuario o email" required>
-                </div>
-                <div class="input-group">
-                    <i class="fas fa-lock"></i>
-                    <input type="password" id="password" placeholder="Contraseña" required>
-                </div>
-                <button type="submit" class="auth-btn">Ingresar</button>
-            </form>
-            <div id="error-message" class="error-message"></div>
-            <p class="auth-link">¿No tienes cuenta? <a href="/register">Regístrate</a></p>
-        </div>
+  <div class="scene">
+    <div class="spin"></div>
+    <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+    <div class="grain"></div>
+    <div class="particles" id="particles"></div>
+    <div class="vignette"></div>
+  </div>
+  <main class="card">
+    <div class="brand">
+      <div class="logo">&#127925;</div>
+      <h1>Music<span>Cloud</span></h1>
+      <p class="tag">Tu m&uacute;sica en streaming privado</p>
     </div>
-    <script src="/static/js/auth.js"></script>
+    <form id="login-form" autocomplete="on">
+      <div class="field"><span class="ic">&#128100;</span>
+        <input type="text" id="username" name="username" placeholder="Usuario o email" required autofocus autocomplete="username"></div>
+      <div class="field"><span class="ic">&#128274;</span>
+        <input type="password" id="password" name="password" placeholder="Contrase&ntilde;a" required autocomplete="current-password">
+        <button type="button" class="eye" id="eye" title="Mostrar/ocultar">&#128065;</button></div>
+      <button type="submit" class="btn" id="login-btn"><span>Iniciar sesi&oacute;n</span></button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="sep"><span>o contin&uacute;a con</span></div>
+    <a class="google" href="/api/auth/google">
+      <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.71A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.04l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>
+      Entrar con Google
+    </a>
+    <p class="foot">&iquest;Sin cuenta? <a href="/register">Reg&iacute;strate</a></p>
+  </main>
+<script>
+  (function(){
+    var pc=document.getElementById('particles');
+    for(var i=0;i<26;i++){var d=document.createElement('div');d.className='pt';
+      d.style.left=(Math.random()*100)+'%';var s=2+Math.random()*2.5;d.style.width=d.style.height=s+'px';
+      d.style.animationDuration=(9+Math.random()*12)+'s';d.style.animationDelay=(-Math.random()*20)+'s';pc.appendChild(d);}
+    var p=new URLSearchParams(location.search);
+    var map={google_state:'Sesión de Google inválida, inténtalo de nuevo.',google_code:'Google no devolvió el código.',google_token:'No se pudo obtener el token de Google.',google_net:'Error de red con Google.',google_email:'Tu cuenta de Google no tiene email.',google_db:'No se pudo crear tu usuario.',google_disabled:'El acceso con Google no está configurado.'};
+    if(p.get('error')) showMsg(map[p.get('error')]||'No se pudo iniciar sesión.');
+    var eye=document.getElementById('eye'),pw=document.getElementById('password');
+    eye.addEventListener('click',function(){pw.type=pw.type==='password'?'text':'password';});
+    var form=document.getElementById('login-form'),btn=document.getElementById('login-btn');
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();btn.disabled=true;btn.classList.add('loading');
+      try{var r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({username:document.getElementById('username').value.trim(),password:pw.value})});
+        var d=await r.json();if(r.ok&&d.success){location.href='/';return;}showMsg(d.error||'Credenciales inválidas');
+      }catch(_){showMsg('Error de conexión');}
+      btn.disabled=false;btn.classList.remove('loading');});
+    function showMsg(m){var e=document.getElementById('msg');e.textContent=m;e.style.display='block';}
+  })();
+</script>
 </body>
 </html>

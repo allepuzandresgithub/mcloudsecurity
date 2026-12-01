@@ -1,35 +1,17 @@
-# db.py - Funciones de base de datos.
-# Carga automáticamente desde .env si existe, pero prioriza variables de entorno del sistema.
-
+# db.py
 import os
-import sys
 import mysql.connector
 from mysql.connector import Error
 import bcrypt
 from datetime import datetime
 
-# Intentar cargar .env (silenciosamente, solo si existe)
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
-except Exception:
-    pass
-
-def required_env(name):
-    value = os.getenv(name)
-    if value is None:
-        sys.exit(f"❌ Error crítico: Variable de entorno {name} no definida. Revisa tu archivo .env o configura la variable.")
-    return value
-
-# Configuración desde variables de entorno (sin fallbacks inseguros)
 DB_CONFIG = {
-    'host': required_env("DB_HOST"),
-    'user': required_env("DB_APP_USER"),
-    'password': required_env("DB_APP_PASSWORD"),
-    'database': required_env("DB_NAME")
+    'host': 'localhost',
+    'user': 'musiccloud',
+    'password': os.environ.get('DB_PASSWORD', 'CHANGEME'),
+    'database': 'musiccloud'
 }
+
 
 def get_db_connection():
     try:
@@ -38,13 +20,6 @@ def get_db_connection():
         print(f"Error conectando a MySQL: {e}")
         return None
 
-# ------------------------------------------------------------
-# El resto de funciones (create_user, authenticate_user, etc.)
-# son exactamente iguales que en la versión anterior.
-# Solo he cambiado la parte de configuración.
-# Por brevedad, copiar aquí las funciones desde la versión anterior.
-# Asegúrate de incluirlas todas.
-# ------------------------------------------------------------
 
 def create_user(username, email, password):
     conn = get_db_connection()
@@ -66,6 +41,7 @@ def create_user(username, email, password):
     finally:
         cursor.close()
         conn.close()
+
 
 def authenticate_user(username_or_email, password):
     conn = get_db_connection()
@@ -90,6 +66,7 @@ def authenticate_user(username_or_email, password):
         return user
     return None
 
+
 def get_user_by_id(user_id):
     conn = get_db_connection()
     if not conn:
@@ -104,6 +81,7 @@ def get_user_by_id(user_id):
     conn.close()
     return user
 
+
 def get_all_users():
     conn = get_db_connection()
     if not conn:
@@ -115,12 +93,13 @@ def get_all_users():
     users = cursor.fetchall()
     cursor.close()
     conn.close()
-    # Convertir datetime a string para JSON
+    # Convertir datetimes a string para JSON
     for u in users:
         for key in ('created_at', 'last_login'):
             if u.get(key):
                 u[key] = u[key].isoformat()
     return users
+
 
 def delete_user(user_id):
     conn = get_db_connection()
@@ -133,6 +112,7 @@ def delete_user(user_id):
     cursor.close()
     conn.close()
     return affected > 0
+
 
 def update_user_role(user_id, role):
     if role not in ('user', 'admin'):
@@ -147,6 +127,7 @@ def update_user_role(user_id, role):
     conn.close()
     return True
 
+
 def update_user_avatar(user_id, avatar_url):
     conn = get_db_connection()
     if not conn:
@@ -157,6 +138,7 @@ def update_user_avatar(user_id, avatar_url):
     cursor.close()
     conn.close()
     return True
+
 
 def update_user_password(user_id, new_password):
     conn = get_db_connection()
@@ -169,3 +151,49 @@ def update_user_password(user_id, new_password):
     cursor.close()
     conn.close()
     return True
+
+
+def get_or_create_oauth_user(email, name=None):
+    """Busca un usuario por email o lo crea (SSO Google). Sin login por contrasena."""
+    import secrets as _s
+    conn = get_db_connection()
+    if not conn:
+        return None
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute("SELECT id, username, email, role, avatar_url FROM users WHERE email = %s", (email,))
+        user = cur.fetchone()
+        if user:
+            try:
+                c2 = conn.cursor()
+                c2.execute("UPDATE users SET last_login = %s WHERE id = %s", (datetime.now(), user['id']))
+                conn.commit()
+                c2.close()
+            except Error:
+                pass
+            return user
+        base = ''.join(ch for ch in (name or email.split('@')[0]) if ch.isalnum() or ch in ('_', '-', '.')) or 'user'
+        base = base[:36]
+        username = base
+        n = 0
+        while True:
+            cur.execute("SELECT id FROM users WHERE username = %s", (username,))
+            if not cur.fetchone():
+                break
+            n += 1
+            username = base + str(n)
+        pw_hash = bcrypt.hashpw(_s.token_urlsafe(32).encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        c3 = conn.cursor()
+        c3.execute("INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)", (username, email, pw_hash))
+        conn.commit()
+        uid = c3.lastrowid
+        c3.close()
+        return {'id': uid, 'username': username, 'email': email, 'role': 'user', 'avatar_url': '/static/default-avatar.png'}
+    except Error as e:
+        print("Error OAuth user:", e)
+        return None
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass

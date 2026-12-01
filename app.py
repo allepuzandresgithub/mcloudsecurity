@@ -16,16 +16,18 @@ import library_manager as lm
 import db
 
 app = Flask(__name__)
-app.secret_key = 'cambia_esta_clave_por_una_segura_123456'
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-change-me-in-production')
 CORS(app)
+from werkzeug.middleware.proxy_fix import ProxyFix
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # -------------------------------------------------------------------
 # Directorios base
 # -------------------------------------------------------------------
-BASE_MUSIC_DIR      = '/mnt/exfat_disco'
+BASE_MUSIC_DIR      = '/mnt/exfat_disco/mcloudsecurity'
 BASE_THUMBNAILS_DIR = os.path.expanduser('~/.cache/yt-music/thumbnails')
 BASE_CACHE_DIR      = os.path.expanduser('~/.cache/yt-music/cache')
-BASE_YOUTUBE_DIR    = os.path.expanduser('~/YouTube_Downloads')
+BASE_YOUTUBE_DIR    = os.path.expanduser('~/YouTube_Downloads/mcloudsecurity')
 
 for _d in (BASE_MUSIC_DIR, BASE_THUMBNAILS_DIR, BASE_CACHE_DIR, BASE_YOUTUBE_DIR):
     os.makedirs(_d, exist_ok=True)
@@ -133,6 +135,93 @@ def api_login():
 def api_logout():
     session.clear()
     return jsonify({'success': True})
+
+
+# -------------------------------------------------------------------
+# Google OAuth (SSO) - credenciales en /home/kali/.google_oauth.json
+# -------------------------------------------------------------------
+import json as _json, secrets as _secrets
+import requests as _requests
+
+try:
+    with open('/home/kali/.google_oauth.json') as _gf:
+        _GOOGLE = _json.load(_gf)
+except Exception:
+    _GOOGLE = {}
+GOOGLE_ENABLED = bool(_GOOGLE.get('client_id') and _GOOGLE.get('client_secret'))
+
+
+def _google_redirect_uri():
+    return 'https://' + request.host + '/api/auth/google/callback'
+
+
+@app.route('/api/auth/google')
+def google_auth():
+    if not GOOGLE_ENABLED:
+        return redirect('/login?error=google_disabled')
+    state = _secrets.token_urlsafe(24)
+    session['oauth_state'] = state
+    params = {
+        'client_id': _GOOGLE['client_id'],
+        'redirect_uri': _google_redirect_uri(),
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'access_type': 'online',
+        'prompt': 'select_account',
+    }
+    return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + urllib.parse.urlencode(params))
+
+
+@app.route('/api/auth/google/callback')
+def google_callback():
+    if not GOOGLE_ENABLED:
+        return redirect('/login?error=google_disabled')
+    st = request.args.get('state')
+    if not st or st != session.pop('oauth_state', None):
+        return redirect('/login?error=google_state')
+    code = request.args.get('code')
+    if not code:
+        return redirect('/login?error=google_code')
+    try:
+        tok = _requests.post('https://oauth2.googleapis.com/token', data={
+            'code': code,
+            'client_id': _GOOGLE['client_id'],
+            'client_secret': _GOOGLE['client_secret'],
+            'redirect_uri': _google_redirect_uri(),
+            'grant_type': 'authorization_code',
+        }, timeout=12).json()
+        at = tok.get('access_token')
+        if not at:
+            return redirect('/login?error=google_token')
+        ui = _requests.get('https://www.googleapis.com/oauth2/v2/userinfo',
+                           headers={'Authorization': 'Bearer ' + at}, timeout=12).json()
+    except Exception:
+        return redirect('/login?error=google_net')
+    email = (ui.get('email') or '').strip().lower()
+    if not email:
+        return redirect('/login?error=google_email')
+    user = db.get_or_create_oauth_user(email, ui.get('name'))
+    if not user:
+        return redirect('/login?error=google_db')
+    session['user_id'] = user['id']
+    session['username'] = user['username']
+    session['role'] = user.get('role', 'user')
+    return redirect('/')
+
+
+# ---- SEO: robots.txt + sitemap.xml ----
+from flask import Response as _Response
+
+@app.route('/robots.txt')
+def robots_txt():
+    return _Response("User-agent: *\nDisallow: /api/\nAllow: /\n\nSitemap: https://" + request.host + "/sitemap.xml\n", mimetype='text/plain')
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    base = 'https://' + request.host
+    body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + base + '/login</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n  <url><loc>' + base + '/register</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>\n</urlset>\n'
+    return _Response(body, mimetype='application/xml')
 
 @app.route('/api/user')
 def api_current_user():
