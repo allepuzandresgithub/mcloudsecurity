@@ -1,6 +1,6 @@
 ﻿# MusicCloud 🎵
 
-<img width="1890" height="929" alt="image" src="https://github.com/user-attachments/assets/b71c0bb3-c686-4633-a530-ebcfa0eb24bd" />
+<img width="1867" height="921" alt="image" src="https://github.com/user-attachments/assets/7f5ff199-cce4-4d6a-9912-6ec3c791563c" />
 
 Servidor personal de **música en streaming** (self-hosted) construido con **Flask / Python**. Descarga audio de YouTube (yt-dlp), lo organiza en una biblioteca por usuario y lo reproduce vía web, con cuentas de usuario, panel de administración y **acceso con Google (OAuth 2.0)**.
 
